@@ -193,6 +193,10 @@
     $$('[data-invite]').forEach(b => b.onclick = invite);
     $$('[data-red]').forEach(b => b.onclick = () => showRedemption(S.me.redemptions.find(r => r.id == b.dataset.red)));
     const a = $('#a2hsb'); if (a) a.onclick = installHelp;
+    if (!localStorage.getItem('ma_wallet')) walletOn().then(on => { if (!on || $('#wpromo') || cur() !== '/start') return;
+      const h = document.querySelector('.hero'); if (!h) return;
+      h.insertAdjacentHTML('afterend', `<div class="card tight stack-s" id="wpromo" style="margin-top:14px"><div class="row"><span style="font-size:22px">💳</span><div class="grow small"><b>Clubkarte in die Wallet</b><br><span class="mut">Immer griffbereit – Punkte aktualisieren sich automatisch.</span></div></div><div id="wal2" class="stack-s"></div></div>`);
+      walletButtons($('#wal2')); });
   }
 
   function installHelp() {
@@ -214,32 +218,35 @@
       <div class="code gold">${esc(m.member_code)}</div>
       <div class="row" style="justify-content:center"><span class="lvl">${L.cur.e} ${L.cur.n}</span><span class="chip gold">${m.points} Punkte</span></div>
       <p class="mut small">Zeig den Code dem Team. Deine Punkte werden live gutgeschrieben.<br>Tipp: Bildschirm-Helligkeit hoch.</p>
-      <button class="btn pri full" id="savecard">📲 Karte aufs Handy speichern</button>
+      <div id="wal" class="stack-s"></div>
       <button class="btn sec full" data-close>Schließen</button></div>`, {
-      onOpen: async (el) => { el.querySelector('#savecard').onclick = saveCardImage; try { wake = await navigator.wakeLock?.request('screen'); } catch {} poll(4000); },
+      onOpen: async (el) => { walletButtons(el.querySelector('#wal')); try { wake = await navigator.wakeLock?.request('screen'); } catch {} poll(4000); },
       onClose: () => { try { wake?.release(); } catch {} poll(15000); },
     });
   }
 
-  async function saveCardImage() {
-    const m = S.me.member, L = levelInfo(m.lifetime_points), q = qrcode(0, 'M'); q.addData(m.member_code); q.make();
-    const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-    await document.fonts.ready;
-    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2a2215'); g.addColorStop(.5, '#0d0b07'); g.addColorStop(1, '#050505');
-    x.fillStyle = g; x.fillRect(0, 0, W, H);
-    const logo = new Image(); logo.src = 'assets/img/logo-trim.png'; await logo.decode().catch(() => {});
-    if (logo.width) { x.globalCompositeOperation = 'screen'; const lw = 620, lh = lw * logo.height / logo.width; x.drawImage(logo, (W - lw) / 2, 140, lw, lh); x.globalCompositeOperation = 'source-over'; }
-    x.textAlign = 'center'; x.fillStyle = '#d2b177'; x.font = '110px Bebas, Inter, sans-serif'; x.fillText("MON'AMI CLUB", W / 2, 620);
-    const n = q.getModuleCount(), size = 640, cell = Math.floor(size / n), qs = cell * n, qx = (W - qs) / 2, qy = 720;
-    x.fillStyle = '#fff'; x.beginPath(); x.roundRect(qx - 50, qy - 50, qs + 100, qs + 100, 50); x.fill(); x.fillStyle = '#000';
-    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(qx + k * cell, qy + r * cell, cell, cell);
-    x.fillStyle = '#d2b177'; x.font = '700 72px ui-monospace, Menlo, monospace'; x.fillText(m.member_code, W / 2, qy + qs + 170);
-    x.fillStyle = '#f6f2ea'; x.font = '800 64px Inter, sans-serif'; x.fillText(m.name, W / 2, qy + qs + 290);
-    x.fillStyle = '#9a958c'; x.font = '500 40px Inter, sans-serif'; x.fillText(`${L.cur.n}-Mitglied · Beim Besuch an der Theke zeigen`, W / 2, qy + qs + 370);
-    const blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], 'MonAmi-Clubkarte.png', { type: 'image/png' });
-    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Mon'Ami Clubkarte" }); return; } } catch (e) { if (e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
-    toast('Karte gespeichert – liegt jetzt in deinen Fotos/Downloads 📲', 'ok');
+  // ---------- Wallet ----------
+  const APPLE = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.13 1.74-3.16 1.82-3.21-1-1.45-2.54-1.65-3.08-1.67-1.31-.13-2.56.77-3.22.77-.67 0-1.69-.75-2.78-.73-1.43.02-2.75.83-3.49 2.11-1.49 2.58-.38 6.4 1.07 8.49.71 1.02 1.55 2.17 2.65 2.13 1.07-.04 1.47-.69 2.76-.69 1.29 0 1.65.69 2.78.67 1.15-.02 1.87-1.04 2.57-2.07.81-1.19 1.14-2.34 1.16-2.4-.03-.01-2.22-.85-2.24-3.38zM14.25 6.34c.59-.71.98-1.7.87-2.69-.84.03-1.86.56-2.47 1.27-.54.63-1.02 1.63-.89 2.6.94.07 1.9-.48 2.49-1.18z"/></svg>';
+  const GOOGLE = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="#4285F4"/><path d="M3 9h18v3H3z" fill="#34A853"/><path d="M3 12h18v3H3z" fill="#FBBC04"/><path d="M3 15h18v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#EA4335"/></svg>';
+  async function walletOn() {
+    if (S.walletOn == null) { try { S.walletOn = await rpc('wallet_enabled'); } catch { S.walletOn = false; } }
+    return S.walletOn;
+  }
+  async function walletButtons(box) {
+    if (!box || !(await walletOn())) return;
+    const os = MA.OS;
+    const a = `<button class="wbtn" data-w="apple">${APPLE}<span class="wt"><small>Hinzufügen zu</small>Apple Wallet</span></button>`;
+    const g = `<button class="wbtn" data-w="google">${GOOGLE}<span class="wt"><small>Hinzufügen zu</small>Google Wallet</span></button>`;
+    box.innerHTML = os === 'ios' ? a : os === 'android' ? g : a + g;
+    box.querySelectorAll('[data-w]').forEach(b => b.onclick = () => busy(b, async () => {
+      try {
+        const r = await MA.wallet({ token: S.token, action: 'get' });
+        const target = b.dataset.w === 'apple' ? r.apple : r.google;
+        if (!target) throw new Error('Diese Wallet ist gerade nicht verfügbar.');
+        localStorage.setItem('ma_wallet', 1);
+        location.href = target;
+      } catch (e) { toast(e.message, 'bad'); }
+    }));
   }
 
   // ---------- Prämien ----------
@@ -261,7 +268,7 @@
       const r = S.content.rewards.find(x => x.id === b.dataset.rw);
       if (!await confirmSheet(`${r.emoji} ${r.title} holen?`, `Dafür werden ${r.cost} Punkte abgezogen. Du bekommst einen Code, den du innerhalb von 24 Std. an der Theke zeigst.`, `Für ${r.cost} Punkte einlösen`)) return;
       try {
-        const code = await rpc('m_redeem', { p_token: S.token, p_reward: r.id });
+        const code = await rpc('m_redeem', { p_token: S.token, p_reward: r.id }); MA.walletSync(S.token);
         await loadMe(); confetti(); vibrate([30, 50, 30]);
         showRedemption(S.me.redemptions.find(x => x.code === code)); rewards();
       } catch (e) { toast(e.message, 'bad'); }
@@ -278,7 +285,7 @@
       <button class="btn ghost full" data-cancel>Stornieren & Punkte zurück</button></div>`, {
       onOpen: (el, close) => el.querySelector('[data-cancel]').onclick = async () => {
         if (!await confirmSheet('Prämie stornieren?', `Du bekommst ${r.cost} Punkte zurück.`, 'Stornieren', true)) return;
-        try { await rpc('m_cancel_redemption', { p_token: S.token, p_id: r.id }); close(); await loadMe(); toast('Storniert – Punkte sind zurück.', 'ok'); render(); }
+        try { await rpc('m_cancel_redemption', { p_token: S.token, p_id: r.id }); MA.walletSync(S.token); close(); await loadMe(); toast('Storniert – Punkte sind zurück.', 'ok'); render(); }
         catch (e) { toast(e.message, 'bad'); }
       },
     });

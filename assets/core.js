@@ -58,6 +58,17 @@ window.MA = (() => {
     return data;
   }
 
+  async function wallet(body) {
+    let res;
+    try { res = await fetch(`${CFG.url}/functions/v1/wallet`, { method: 'POST', headers: { apikey: CFG.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
+    catch { throw new Error(errText('network')); }
+    const d = await res.json().catch(() => ({}));
+    if (!res.ok) { const er = new Error(d.error === 'WALLET_NOT_CONFIGURED' ? 'Wallet ist noch nicht eingerichtet.' : d.error === 'SESSION_INVALID' ? ERR.SESSION_INVALID : 'Wallet gerade nicht erreichbar. Bitte gleich nochmal.'); er.code = d.error; throw er; }
+    return d;
+  }
+  const walletSync = (token, member_id) => wallet({ token, action: 'sync', member_id }).catch(() => {});
+  const OS = /iphone|ipad|ipod/i.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ? 'ios' : /android/i.test(navigator.userAgent) ? 'android' : 'other';
+
   // ---- DOM ----
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -155,5 +166,5 @@ window.MA = (() => {
     edit: '<svg viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
   };
 
-  return { CFG, closeSheets, rpc, errText, $, $$, esc, toast, sheet, confirmSheet, busy, qrSVG, countUp, fmtDate, fmtDT, ago, LEVELS, levelInfo, confetti, vibrate, ICON };
+  return { CFG, closeSheets, rpc, wallet, walletSync, OS, errText, $, $$, esc, toast, sheet, confirmSheet, busy, qrSVG, countUp, fmtDate, fmtDT, ago, LEVELS, levelInfo, confetti, vibrate, ICON };
 })();

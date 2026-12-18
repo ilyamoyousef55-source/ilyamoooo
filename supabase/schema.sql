@@ -670,3 +670,7 @@ do $$ declare f text; begin
   end loop;
 end $$;
 alter default privileges in schema public revoke execute on functions from public, anon, authenticated;
+
+-- ===================== WALLET (Migration wallet_passes) =====================
+-- siehe supabase/functions/wallet/index.ts – Spalten wallet_* an members, Tabellen app_secrets & wallet_downloads,
+-- Funktionen a_set_secret, a_wallet_status, wallet_enabled

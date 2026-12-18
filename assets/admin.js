@@ -138,7 +138,7 @@
       if (flash) { const p = sh.el.querySelector('[data-pts]'); p.classList.add('pop'); }
       sh.el.querySelectorAll('[data-aw]').forEach(b => b.onclick = () => busy(b, async () => {
         try { const nm = await call('s_award', { p_member: m.id, p_rule: b.dataset.aw, p_note: sh.el.querySelector('#note').value });
-          const r = rules.find(x => x.key === b.dataset.aw); toast(`✅ +${r.points} für ${nm.name}`, 'ok'); vibrate(30); confetti(); paint(nm, true);
+          MA.walletSync(S.tok, m.id); const r = rules.find(x => x.key === b.dataset.aw); toast(`✅ +${r.points} für ${nm.name}`, 'ok'); vibrate(30); confetti(); paint(nm, true);
         } catch (e) { toast(e.message, 'bad'); }
       }));
       sh.el.querySelectorAll('[data-use]').forEach(b => b.onclick = () => busy(b, async () => {
@@ -174,7 +174,7 @@
       onOpen: (el, close) => el.querySelector('#ok').onclick = e => busy(e.currentTarget, async () => {
         const p = parseInt(el.querySelector('#pp').value, 10), n = el.querySelector('#pn').value.trim();
         if (!p || !n) return toast('Punkte und Grund angeben.', 'bad');
-        try { await call('a_adjust', { p_member: m.id, p_points: p, p_note: n }); close(); toast('Gebucht ✅', 'ok'); if (location.hash === '#/mitglieder') members(); }
+        try { await call('a_adjust', { p_member: m.id, p_points: p, p_note: n }); MA.walletSync(S.tok, m.id); close(); toast('Gebucht ✅', 'ok'); if (location.hash === '#/mitglieder') members(); }
         catch (er) { toast(er.message, 'bad'); }
       }),
     });
@@ -193,7 +193,7 @@
       : `<div class="empty"><div class="e">✅</div>Keine offenen Anfragen.</div>`;
     $$('[data-ok],[data-no]').forEach(b => b.onclick = () => busy(b, async () => {
       const ok = !!b.dataset.ok, id = +(b.dataset.ok || b.dataset.no);
-      try { await call('s_decide_claim', { p_id: id, p_ok: ok }); toast(ok ? 'Bestätigt – Punkte gutgeschrieben ✅' : 'Abgelehnt', ok ? 'ok' : '');
+      try { await call('s_decide_claim', { p_id: id, p_ok: ok }); if (ok) { const c = list.find(x => x.id === id); c && MA.walletSync(S.tok, c.member_id); } toast(ok ? 'Bestätigt – Punkte gutgeschrieben ✅' : 'Abgelehnt', ok ? 'ok' : '');
         const card = $(`[data-c="${id}"]`); card.style.transition = '.3s'; card.style.opacity = 0; card.style.transform = 'translateX(30px)'; setTimeout(claims, 280);
       } catch (e) { toast(e.message, 'bad'); }
     }));
@@ -372,8 +372,21 @@
     $$('[data-i]').forEach(b => b.onclick = () => editRow('menu_items', S.content.items.find(i => i.id === b.dataset.i), {}, refresh));
   }
 
+  async function walletBox(el) {
+    const box = document.createElement('div'); box.className = 'card stack'; box.style.marginBottom = '16px'; el.prepend(box);
+    const st = await call('a_wallet_status');
+    box.innerHTML = `<div class="row"><span style="font-size:26px">💳</span><div class="grow"><b>Apple & Google Wallet</b><div class="small ${st.configured ? 'gold' : 'mut'}">${st.configured ? `✅ Aktiv · ${st.passes} Karten ausgegeben` : 'Noch nicht verbunden'}</div></div></div>
+      <p class="small mut" style="margin:0">Kostenlos über WalletWallet (bis 1.000 Karten bzw. Updates pro Monat). 1) <a href="https://api-wallet-web-v4.pages.dev/signup/" target="_blank" rel="noopener">Kostenlosen API-Key holen</a> 2) hier einfügen – fertig. Der Key wird nur auf dem Server gespeichert.</p>
+      <input class="inp" id="wk" type="password" autocomplete="off" placeholder="${st.configured ? 'Neuen Key einfügen, um ihn zu ersetzen' : 'ww_live_…'}">
+      <div class="row"><button class="btn pri sm grow" id="wks">Speichern</button>${st.configured ? '<button class="btn danger sm" id="wkd">Trennen</button>' : ''}</div>`;
+    const save = v => busy(box.querySelector('#wks'), async () => { try { await call('a_set_secret', { p_key: 'walletwallet_key', p_value: v }); toast(v ? 'Wallet verbunden ✅' : 'Wallet getrennt', 'ok'); box.remove(); walletBox(el); } catch (e) { toast(e.message, 'bad'); } });
+    box.querySelector('#wks').onclick = () => { const v = box.querySelector('#wk').value.trim(); if (!/^ww_(live|test)_/.test(v)) return toast('Der Key beginnt mit ww_live_', 'bad'); save(v); };
+    const d = box.querySelector('#wkd'); if (d) d.onclick = async () => { if (await confirmSheet('Wallet trennen?', 'Neue Karten können dann nicht mehr hinzugefügt werden. Bereits hinzugefügte Karten bleiben, werden aber nicht mehr aktualisiert.', 'Trennen', true)) save(''); };
+  }
+
   function settingsView(el) {
     const s = S.content.settings;
+    setTimeout(() => walletBox(el), 0);
     el.innerHTML = `<form class="stack" id="sf">${SETTINGS.map(([k, l]) => fieldHTML([k, l], s[k])).join('')}
       <button class="btn pri full" type="submit">Speichern</button></form>`;
     $('#sf').onsubmit = e => { e.preventDefault(); const fd = new FormData(e.target), data = {}; SETTINGS.forEach(([k]) => data[k] = String(fd.get(k) || '').trim());
