@@ -214,10 +214,32 @@
       <div class="code gold">${esc(m.member_code)}</div>
       <div class="row" style="justify-content:center"><span class="lvl">${L.cur.e} ${L.cur.n}</span><span class="chip gold">${m.points} Punkte</span></div>
       <p class="mut small">Zeig den Code dem Team. Deine Punkte werden live gutgeschrieben.<br>Tipp: Bildschirm-Helligkeit hoch.</p>
+      <button class="btn pri full" id="savecard">📲 Karte aufs Handy speichern</button>
       <button class="btn sec full" data-close>Schließen</button></div>`, {
-      onOpen: async () => { try { wake = await navigator.wakeLock?.request('screen'); } catch {} poll(4000); },
+      onOpen: async (el) => { el.querySelector('#savecard').onclick = saveCardImage; try { wake = await navigator.wakeLock?.request('screen'); } catch {} poll(4000); },
       onClose: () => { try { wake?.release(); } catch {} poll(15000); },
     });
+  }
+
+  async function saveCardImage() {
+    const m = S.me.member, L = levelInfo(m.lifetime_points), q = qrcode(0, 'M'); q.addData(m.member_code); q.make();
+    const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+    await document.fonts.ready;
+    const g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2a2215'); g.addColorStop(.5, '#0d0b07'); g.addColorStop(1, '#050505');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    const logo = new Image(); logo.src = 'assets/img/logo-trim.png'; await logo.decode().catch(() => {});
+    if (logo.width) { x.globalCompositeOperation = 'screen'; const lw = 620, lh = lw * logo.height / logo.width; x.drawImage(logo, (W - lw) / 2, 140, lw, lh); x.globalCompositeOperation = 'source-over'; }
+    x.textAlign = 'center'; x.fillStyle = '#d2b177'; x.font = '110px Bebas, Inter, sans-serif'; x.fillText("MON'AMI CLUB", W / 2, 620);
+    const n = q.getModuleCount(), size = 640, cell = Math.floor(size / n), qs = cell * n, qx = (W - qs) / 2, qy = 720;
+    x.fillStyle = '#fff'; x.beginPath(); x.roundRect(qx - 50, qy - 50, qs + 100, qs + 100, 50); x.fill(); x.fillStyle = '#000';
+    for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) x.fillRect(qx + k * cell, qy + r * cell, cell, cell);
+    x.fillStyle = '#d2b177'; x.font = '700 72px ui-monospace, Menlo, monospace'; x.fillText(m.member_code, W / 2, qy + qs + 170);
+    x.fillStyle = '#f6f2ea'; x.font = '800 64px Inter, sans-serif'; x.fillText(m.name, W / 2, qy + qs + 290);
+    x.fillStyle = '#9a958c'; x.font = '500 40px Inter, sans-serif'; x.fillText(`${L.cur.n}-Mitglied · Beim Besuch an der Theke zeigen`, W / 2, qy + qs + 370);
+    const blob = await new Promise(r => c.toBlob(r, 'image/png')), file = new File([blob], 'MonAmi-Clubkarte.png', { type: 'image/png' });
+    try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: "Mon'Ami Clubkarte" }); return; } } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click();
+    toast('Karte gespeichert – liegt jetzt in deinen Fotos/Downloads 📲', 'ok');
   }
 
   // ---------- Prämien ----------
