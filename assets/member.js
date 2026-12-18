@@ -229,7 +229,7 @@
   const APPLE = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M16.37 12.6c-.02-2.13 1.74-3.16 1.82-3.21-1-1.45-2.54-1.65-3.08-1.67-1.31-.13-2.56.77-3.22.77-.67 0-1.69-.75-2.78-.73-1.43.02-2.75.83-3.49 2.11-1.49 2.58-.38 6.4 1.07 8.49.71 1.02 1.55 2.17 2.65 2.13 1.07-.04 1.47-.69 2.76-.69 1.29 0 1.65.69 2.78.67 1.15-.02 1.87-1.04 2.57-2.07.81-1.19 1.14-2.34 1.16-2.4-.03-.01-2.22-.85-2.24-3.38zM14.25 6.34c.59-.71.98-1.7.87-2.69-.84.03-1.86.56-2.47 1.27-.54.63-1.02 1.63-.89 2.6.94.07 1.9-.48 2.49-1.18z"/></svg>';
   const GOOGLE = '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3" fill="#4285F4"/><path d="M3 9h18v3H3z" fill="#34A853"/><path d="M3 12h18v3H3z" fill="#FBBC04"/><path d="M3 15h18v1a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3z" fill="#EA4335"/></svg>';
   async function walletOn() {
-    if (S.walletOn == null) { try { S.walletOn = await rpc('wallet_enabled'); } catch { S.walletOn = false; } }
+    if (!S.walletOn) { try { S.walletOn = await rpc('wallet_enabled'); } catch { S.walletOn = false; } }
     return S.walletOn;
   }
   async function walletButtons(box) {
