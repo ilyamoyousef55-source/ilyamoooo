@@ -376,7 +376,7 @@
     const box = document.createElement('div'); box.className = 'card stack'; box.style.marginBottom = '16px'; el.prepend(box);
     const st = await call('a_wallet_status');
     box.innerHTML = `<div class="row"><span style="font-size:26px">💳</span><div class="grow"><b>Apple & Google Wallet</b><div class="small ${st.configured ? 'gold' : 'mut'}">${st.configured ? `✅ Aktiv · ${st.passes} Karten ausgegeben` : 'Noch nicht verbunden'}</div></div></div>
-      <p class="small mut" style="margin:0">Kostenlos über WalletWallet (bis 1.000 Karten bzw. Updates pro Monat). 1) <a href="https://api-wallet-web-v4.pages.dev/signup/" target="_blank" rel="noopener">Kostenlosen API-Key holen</a> 2) hier einfügen – fertig. Der Key wird nur auf dem Server gespeichert.</p>
+      <p class="small mut" style="margin:0">Kostenlos über WalletWallet (bis 1.000 Karten bzw. Updates pro Monat). 1) <a href="https://www.walletwallet.dev/signup/" target="_blank" rel="noopener">Kostenlosen API-Key holen</a> 2) hier einfügen – fertig. Der Key wird nur auf dem Server gespeichert.</p>
       <input class="inp" id="wk" type="password" autocomplete="off" placeholder="${st.configured ? 'Neuen Key einfügen, um ihn zu ersetzen' : 'ww_live_…'}">
       <div class="row"><button class="btn pri sm grow" id="wks">Speichern</button>${st.configured ? '<button class="btn danger sm" id="wkd">Trennen</button>' : ''}</div>`;
     const save = v => busy(box.querySelector('#wks'), async () => { try { await call('a_set_secret', { p_key: 'walletwallet_key', p_value: v }); toast(v ? 'Wallet verbunden ✅' : 'Wallet getrennt', 'ok'); box.remove(); walletBox(el); } catch (e) { toast(e.message, 'bad'); } });
